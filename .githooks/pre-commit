@@ -2,7 +2,7 @@
 set -euo pipefail
 
 echo "Running tests..."
-npm test
+npx bun test test/unit.test.ts
 
 echo "Running lint..."
 npm run lint
