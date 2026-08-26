@@ -33,20 +33,43 @@ $ cat "$OBSIDIAN_PATH/pi/MEMORY.md"
 
 ## Installation
 
-Set `OBSIDIAN_PATH` to your Obsidian vault root in the environment that launches Pi, then install:
+Set `OBSIDIAN_PATH` to your Obsidian vault root in the environment that launches Pi, then install via one of:
 
+### From GitHub (latest)
 ```bash
 # macOS/Linux
 export OBSIDIAN_PATH="$HOME/Obsidian/MyVault"
-
-# Local checkout
-pi install /path/to/pi-obsidian-memory
+pi install git+https://github.com/the-matt-moo/pi-obsidian-memory.git
 ```
 
-On Windows, set it persistently from PowerShell:
-
+On Windows (PowerShell):
 ```powershell
 [Environment]::SetEnvironmentVariable("OBSIDIAN_PATH", "D:\\Obsidian\\MyVault", "User")
+pi install git+https://github.com/the-matt-moo/pi-obsidian-memory.git
+```
+
+### From npm (published)
+```bash
+# macOS/Linux
+export OBSIDIAN_PATH="$HOME/Obsidian/MyVault"
+pi install npm:@tenchi4u/pi-obsidian-memory
+```
+```powershell
+# Windows
+[Environment]::SetEnvironmentVariable("OBSIDIAN_PATH", "D:\\Obsidian\\MyVault", "User")
+pi install npm:@tenchi4u/pi-obsidian-memory
+```
+
+### Local checkout
+```bash
+# macOS/Linux
+export OBSIDIAN_PATH="$HOME/Obsidian/MyVault"
+pi install /path/to/pi-obsidian-memory
+```
+```powershell
+# Windows
+[Environment]::SetEnvironmentVariable("OBSIDIAN_PATH", "D:\\Obsidian\\MyVault", "User")
+pi install C:\\path\\to\\pi-obsidian-memory
 ```
 
 Restart Pi after changing the environment. The seven core tools (`memory_write`, `memory_forget`, `memory_restore`,
@@ -288,7 +311,7 @@ npm version patch   # or minor / major
 git push --follow-tags
 
 # Verify the published install
-pi install npm:pi-obsidian-memory
+pi install npm:@tenchi4u/pi-obsidian-memory
 ```
 
 ## Changelog

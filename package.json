@@ -1,5 +1,5 @@
 {
-	"name": "pi-obsidian-memory",
+	"name": "@tenchi4u/pi-obsidian-memory",
 	"version": "0.1.0",
 	"description": "Obsidian-backed shared memory for Pi coding agents, with optional qmd search",
 	"main": "index.ts",
