@@ -1,14 +1,14 @@
-# pi-memory
+# pi-obsidian-memory
 
-[![npm version](https://img.shields.io/npm/v/pi-memory?color=cb3837&logo=npm)](https://www.npmjs.com/package/pi-memory)
-[![npm downloads](https://img.shields.io/npm/dm/pi-memory?color=cb3837&logo=npm)](https://www.npmjs.com/package/pi-memory)
-[![license](https://img.shields.io/npm/l/pi-memory)](LICENSE)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**The most popular memory extension for [pi](https://github.com/earendil-works/pi/)** — listed in the [official pi package directory](https://pi.dev/packages?name=pi-memory), with semantic search powered by [qmd](https://github.com/tobi/qmd).
+![Social Card](assets/social-card.png)
 
-Thanks to https://github.com/skyfallsin/pi-mem for inspiration.
+Shared memory for [pi](https://github.com/earendil-works/pi/) stored as plain Markdown inside your Obsidian vault. Every computer uses its own `OBSIDIAN_PATH`, while Obsidian Sync, Syncthing, Git, or another vault-sync tool carries the same memory assets between Pi instances.
 
-Your coding agent forgets everything between sessions. pi-memory gives it a memory: durable facts and decisions, a running daily log, and a scratchpad of things to come back to — all as plain markdown files you can read, edit, and commit. With optional [qmd](https://github.com/tobi/qmd) it also gets keyword, semantic, and hybrid **search** across everything it has ever remembered.
+> **Note on concurrency**: This is a plain-file system with no cross-process locking. Only one active writer should be connected to a synchronized vault at a time. Complete sync before switching computers — simultaneous writes can produce conflicts that Obsidian Sync/Syncthing/Git will surface as merge conflicts.
+
+This project is based on [pi-memory](https://github.com/jayzeng/pi-memory) and keeps its optional [qmd](https://github.com/tobi/qmd) keyword, semantic, and hybrid search.
 
 ## What it feels like
 
@@ -23,25 +23,33 @@ pi  ▸ pnpm add -D prettier
       (recalled your package-manager preference from memory — no reminder needed)
 ```
 
-Everything lives in `~/.pi/agent/memory/` as markdown, so you can also just `cat` it:
+When `OBSIDIAN_PATH` is set, everything lives in `$OBSIDIAN_PATH/pi/` as Markdown:
 
 ```bash
-$ cat ~/.pi/agent/memory/MEMORY.md
+$ cat "$OBSIDIAN_PATH/pi/MEMORY.md"
 <!-- 2026-06-07 10:12:03 [a1b2c3d4] -->
 #preference [[package-manager]] Always use pnpm in this repo, never npm.
 ```
 
 ## Installation
 
-```bash
-# Install from npm (recommended)
-pi install npm:pi-memory
+Set `OBSIDIAN_PATH` to your Obsidian vault root in the environment that launches Pi, then install:
 
-# …or from a local checkout
-pi install ./pi-memory
+```bash
+# macOS/Linux
+export OBSIDIAN_PATH="$HOME/Obsidian/MyVault"
+
+# Local checkout
+pi install /path/to/pi-obsidian-memory
 ```
 
-That's it — the six core tools (`memory_write`, `memory_forget`, `memory_restore`,
+On Windows, set it persistently from PowerShell:
+
+```powershell
+[Environment]::SetEnvironmentVariable("OBSIDIAN_PATH", "D:\\Obsidian\\MyVault", "User")
+```
+
+Restart Pi after changing the environment. The seven core tools (`memory_write`, `memory_forget`, `memory_restore`,
 `memory_read`, `scratchpad`, `memory_status`) work immediately with no other setup.
 Search is opt-in below.
 
@@ -54,8 +62,8 @@ npm install -g @tobilu/qmd                      # no Bun required
 bun install -g https://github.com/tobi/qmd      # ensure ~/.bun/bin is on PATH
 ```
 
-When qmd is present, the extension **automatically creates** the `pi-memory`
-collection and path contexts on the next session start — no manual step. Run
+When qmd is present, the extension **automatically creates** the `pi-obsidian-memory`
+collection on each computer and adds path contexts on the next session start — no manual step. Run
 `memory_status` any time to confirm qmd, the collection, and embeddings are ready.
 
 Semantic/deep modes need vector embeddings; the extension keeps them current
@@ -65,9 +73,9 @@ may take a minute to come online on a fresh install. To set the collection up
 by hand:
 
 ```bash
-qmd collection add ~/.pi/agent/memory --name pi-memory
-qmd context add /daily "Daily append-only work logs organized by date" -c pi-memory
-qmd context add / "Curated long-term memory: decisions, preferences, facts, lessons" -c pi-memory
+qmd collection add "$OBSIDIAN_PATH/pi" --name pi-obsidian-memory
+qmd context add /daily "Daily append-only work logs organized by date" -c pi-obsidian-memory
+qmd context add / "Curated long-term memory: decisions, preferences, facts, lessons" -c pi-obsidian-memory
 qmd embed
 ```
 
@@ -98,7 +106,7 @@ If the first search doesn't find what you need, try rephrasing or switching mode
 ## File layout
 
 ```
-~/.pi/agent/memory/
+$OBSIDIAN_PATH/pi/
   MEMORY.md              # Curated long-term memory
   SCRATCHPAD.md           # Checklist of things to fix/remember
   daily/
@@ -108,6 +116,21 @@ If the first search doesn't find what you need, try rephrasing or switching mode
   recovery/
     <recovery-id>.json    # Complete payload and restore state for a memory_forget deletion
 ```
+
+If `PI_MEMORY_DIR` is set, it wins. If neither `PI_MEMORY_DIR` nor `OBSIDIAN_PATH` is set, the extension keeps the legacy `~/.pi/agent/memory` location.
+
+## Sharing and migration
+
+Set `OBSIDIAN_PATH` to each computer's local path for the same synchronized vault. Only the Markdown assets are shared; qmd indexes and embeddings remain machine-local and are rebuilt automatically.
+
+Existing local memory is not copied automatically. To migrate safely:
+
+1. Stop Pi on every computer and let vault synchronization finish.
+2. Back up both `~/.pi/agent/memory` and `$OBSIDIAN_PATH/pi`.
+3. Merge `MEMORY.md`, `SCRATCHPAD.md`, `daily/`, and `recovery/` into `$OBSIDIAN_PATH/pi`.
+4. Resolve sync conflicts, restart Pi, and run `memory_status`.
+
+Ordinary vault sync is not a distributed lock. Avoid simultaneous writes from multiple computers; finish synchronization before switching machines.
 
 ## How it works
 
@@ -185,7 +208,8 @@ This ensures in-progress context survives compaction and is visible in the next 
 
 | Variable | Values | Default | Description |
 |----------|--------|---------|-------------|
-| `PI_MEMORY_DIR` | path | `~/.pi/agent/memory` | Override the memory storage directory |
+| `PI_MEMORY_DIR` | path | unset | Highest-priority storage override; bypasses `OBSIDIAN_PATH` |
+| `OBSIDIAN_PATH` | vault path | unset | Obsidian vault root; memory defaults to `$OBSIDIAN_PATH/pi` |
 | `PI_MEMORY_SNAPSHOT` | `stable`, `per-turn` | `stable` | `stable` snapshots memory at checkpoints for KV cache stability; `per-turn` rebuilds every turn (legacy behavior) |
 | `PI_MEMORY_QMD_UPDATE` | `background`, `manual`, `off` | `background` | Controls automatic `qmd update` + `qmd embed` after writes |
 | `PI_MEMORY_QMD_SEARCH_TIMEOUT_MS` | positive integer (milliseconds) | `60000` | Sets the timeout for explicit `memory_search` qmd queries |
@@ -204,7 +228,8 @@ Run the `memory_status` tool first — it reports most of these at a glance.
 | `memory_search` says qmd is required | qmd not installed or not on `PATH` | Install qmd (`npm install -g @tobilu/qmd`); if installed via Bun, ensure `~/.bun/bin` is on `PATH` |
 | Search returns nothing for terms you know exist | Index is stale | A background `qmd update` runs after writes; if disabled (`PI_MEMORY_QMD_UPDATE=off`), run `qmd update` manually |
 | “need embeddings” on semantic/deep search | Vectors not built yet | Embedding starts automatically in the background — retry shortly. If `PI_MEMORY_QMD_UPDATE` is `manual`/`off`, run `qmd embed` yourself |
-| Collection `pi-memory` missing | Auto-setup didn't run (qmd installed mid-session) | Run any `memory_search` (auto-creates it) or `qmd collection add ~/.pi/agent/memory --name pi-memory` |
+| Collection `pi-obsidian-memory` missing | Auto-setup didn't run (qmd installed mid-session) | Run any `memory_search` or add `$OBSIDIAN_PATH/pi` manually |
+| Memory differs between computers | Vault sync has not completed or produced conflicts | Stop writers, finish sync, then resolve Obsidian conflict files before continuing |
 | qmd works in the shell but not from pi on Windows | Broken `.cmd`/`.ps1` shims | The extension bypasses them by invoking qmd's JS entry with `node`; make sure the npm global `node_modules` dir is on `PATH` |
 | Memory isn't being injected after a write | Cache-stable snapshot only refreshes at checkpoints | Long-term writes refresh next turn; for daily/scratchpad use `memory_read`, or set `PI_MEMORY_SNAPSHOT=per-turn` |
 
@@ -246,7 +271,7 @@ This is a single-file extension (`index.ts`). No build step required — pi load
 pi -p -e ./index.ts "remember: I prefer dark mode"
 
 # Verify memory was written
-cat ~/.pi/agent/memory/MEMORY.md
+cat "$OBSIDIAN_PATH/pi/MEMORY.md"
 ```
 
 ## Publishing (maintainers)
@@ -263,7 +288,7 @@ npm version patch   # or minor / major
 git push --follow-tags
 
 # Verify the published install
-pi install npm:pi-memory
+pi install npm:pi-obsidian-memory
 ```
 
 ## Changelog

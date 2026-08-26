@@ -1,12 +1,18 @@
 import { strict as assert } from "node:assert";
 import type { execFile } from "node:child_process";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
 import {
 	_clearQmdStatusCaches,
+	_resetBaseDir,
 	_resetExecFileForTest,
+	_setBaseDir,
 	_setExecFileForTest,
 	_setQmdAvailable,
 	checkCollection,
 	detectQmd,
+	QMD_COLLECTION,
 	setupQmdCollection,
 	shouldSkipExitSummaryForReason,
 } from "../index.ts";
@@ -26,6 +32,9 @@ function mockExecFile(handler: (cmd: string, args: readonly string[]) => { error
 	return () => calls;
 }
 
+const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-obsidian-memory-qmd-cache-"));
+_setBaseDir(tempDir);
+
 try {
 	_clearQmdStatusCaches();
 	const qmdCalls = mockExecFile((cmd, args) => {
@@ -42,11 +51,11 @@ try {
 	const collectionCalls = mockExecFile((cmd, args) => {
 		assert.equal(cmd, "qmd");
 		assert.deepEqual(args, ["collection", "list", "--json"]);
-		return { stdout: JSON.stringify([{ name: "pi-memory" }]) };
+		return { stdout: JSON.stringify([{ name: QMD_COLLECTION }]) };
 	});
 
-	assert.equal(await checkCollection("pi-memory"), true);
-	assert.equal(await checkCollection("pi-memory"), true);
+	assert.equal(await checkCollection(QMD_COLLECTION), true);
+	assert.equal(await checkCollection(QMD_COLLECTION), true);
 	assert.equal(collectionCalls(), 1, "checkCollection should cache collection lookup within the TTL");
 
 	_setQmdAvailable(false);
@@ -70,7 +79,7 @@ try {
 		}
 		if (args[0] === "collection" && args[1] === "list") {
 			postSetupListCalls++;
-			queueMicrotask(() => callback(null, JSON.stringify([{ name: "pi-memory" }]), ""));
+			queueMicrotask(() => callback(null, JSON.stringify([{ name: QMD_COLLECTION }]), ""));
 			return;
 		}
 		queueMicrotask(() => callback(new Error(`unexpected args: ${args.join(" ")}`), "", ""));
@@ -78,7 +87,7 @@ try {
 
 	assert.equal(await setupQmdCollection(), true);
 	assert.equal(setupCalls, 1);
-	assert.equal(await checkCollection("pi-memory"), true);
+	assert.equal(await checkCollection(QMD_COLLECTION), true);
 	assert.equal(postSetupListCalls, 0, "setupQmdCollection should seed the collection cache");
 
 	const originalSummarizeTransitions = process.env.PI_MEMORY_SUMMARIZE_TRANSITIONS;
@@ -103,4 +112,6 @@ try {
 } finally {
 	_resetExecFileForTest();
 	_clearQmdStatusCaches();
+	_resetBaseDir();
+	fs.rmSync(tempDir, { recursive: true, force: true });
 }

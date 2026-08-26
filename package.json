@@ -1,7 +1,7 @@
 {
-	"name": "pi-memory",
-	"version": "0.4.2",
-	"description": "Pi coding agent extension for memory with qmd-powered semantic search across daily logs, long-term memory, and scratchpad",
+	"name": "pi-obsidian-memory",
+	"version": "0.1.0",
+	"description": "Obsidian-backed shared memory for Pi coding agents, with optional qmd search",
 	"main": "index.ts",
 	"type": "module",
 	"keywords": [
@@ -23,12 +23,12 @@
 	"license": "MIT",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/jayzeng/pi-memory.git"
+		"url": "git+https://github.com/the-matt-moo/pi-obsidian-memory.git"
 	},
 	"bugs": {
-		"url": "https://github.com/jayzeng/pi-memory/issues"
+		"url": "https://github.com/the-matt-moo/pi-obsidian-memory/issues"
 	},
-	"homepage": "https://github.com/jayzeng/pi-memory#readme",
+	"homepage": "https://github.com/the-matt-moo/pi-obsidian-memory#readme",
 	"files": [
 		"index.ts",
 		"scripts",

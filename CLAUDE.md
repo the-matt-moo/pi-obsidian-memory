@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-A memory extension for the [pi coding agent](https://github.com/earendil-works/pi). It provides persistent memory across coding sessions via plain markdown files, with optional semantic search powered by [qmd](https://github.com/tobi/qmd). Single-file extension (`index.ts`) — no build step, pi loads TypeScript directly.
+An Obsidian-backed memory extension for the [pi coding agent](https://github.com/earendil-works/pi). It provides shared persistent memory across computers via plain Markdown under `$OBSIDIAN_PATH/pi`, with optional semantic search powered by [qmd](https://github.com/tobi/qmd). Single-file extension (`index.ts`) — no build step, pi loads TypeScript directly.
 
 ## Commands
 
@@ -25,7 +25,7 @@ The entire extension is `index.ts` — a single default export function that rec
 
 1. **Registers lifecycle hooks**: `session_start` (detect qmd), `session_shutdown` (cleanup), `before_agent_start` (inject memory context into system prompt every turn), `session_before_compact` (warn about compaction)
 2. **Registers 4 tools**: `memory_write`, `memory_read`, `scratchpad`, `memory_search`
-3. **Manages files under `~/.pi/agent/memory/`**: `MEMORY.md` (long-term), `SCRATCHPAD.md` (checklist), `daily/<YYYY-MM-DD>.md` (append-only logs)
+3. **Manages files using `PI_MEMORY_DIR > OBSIDIAN_PATH/pi > ~/.pi/agent/memory`**: `MEMORY.md` (long-term), `SCRATCHPAD.md` (checklist), `daily/<YYYY-MM-DD>.md` (append-only logs)
 
 Key design patterns:
 - Context injection via `before_agent_start` loads MEMORY.md + open scratchpad items + today/yesterday daily logs into the system prompt before every agent turn
@@ -39,4 +39,4 @@ Uses `@earendil-works/pi-coding-agent` for extension APIs and `@earendil-works/p
 
 ## Testing
 
-Tests are e2e only — they invoke `pi` as a subprocess with the extension loaded, send LLM prompts, and verify tool calls happened and files were written. Tests back up and restore `~/.pi/agent/memory/` files automatically. Each test runs a fresh `pi --no-session` invocation.
+Unit tests use temporary directories. E2E/eval tests invoke `pi` as a subprocess and back up the memory directory resolved from `PI_MEMORY_DIR > OBSIDIAN_PATH/pi > ~/.pi/agent/memory`. Each E2E test runs a fresh `pi --no-session` invocation.

@@ -6,6 +6,20 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] — 25-08-2026
+
+### Added
+
+- Forked `pi-memory` as `pi-obsidian-memory` with shared Obsidian-vault storage.
+- `OBSIDIAN_PATH` now routes memory to `$OBSIDIAN_PATH/pi` on every computer.
+- Package-specific local qmd collection prevents an older `pi-memory` collection from searching the wrong directory.
+- `memory_status` reports the active storage source and `OBSIDIAN_PATH` state.
+
+### Changed
+
+- Storage precedence is `PI_MEMORY_DIR`, then `OBSIDIAN_PATH/pi`, then the legacy `~/.pi/agent/memory` fallback.
+- qmd indexes remain local to each computer; only Markdown memory assets are synchronized through the vault.
+
 ## [0.4.2] — 2026-08-10
 
 ### Added

@@ -7,7 +7,7 @@
 - `README.md`: user-facing install/usage docs
 - `package.json`: metadata + **peer** dependencies (provided by the pi runtime)
 
-Runtime data lives outside the repo under `~/.pi/agent/memory/` (`MEMORY.md`, `SCRATCHPAD.md`, `daily/YYYY-MM-DD.md`).
+Runtime data lives outside the repo under `$OBSIDIAN_PATH/pi/` when configured, otherwise `~/.pi/agent/memory/` (`MEMORY.md`, `SCRATCHPAD.md`, `daily/YYYY-MM-DD.md`). `PI_MEMORY_DIR` remains the highest-priority override.
 
 ## Activity Tracking (Required)
 
@@ -18,14 +18,14 @@ Runtime data lives outside the repo under `~/.pi/agent/memory/` (`MEMORY.md`, `S
 ## Build, Test, and Development Commands
 
 - `pi -p -e ./index.ts "remember: I prefer dark mode"`: manual local run (print mode)
-- `pi install .` (or from the parent folder: `pi install ./pi-memory`): install the extension into pi
+- `pi install .` (or from the parent folder: `pi install ./pi-obsidian-memory`): install the extension into pi
 - `npm test`: run the fast unit suite (`bun test test/unit.test.ts`; no API key, no qmd)
 - `npm run test:e2e` (or `npx tsx test/e2e.ts`): run E2E tests (requires `pi` on PATH + a configured API key)
 - `npm run test:eval`: run the recall-effectiveness eval (requires `pi` + API key + qmd)
 - `npm run build`: typecheck with `tsc` (`--noEmit`)
 - `npm run lint`: lint with Biome
 - Optional (for `memory_search`, requires Bun): `command -v qmd >/dev/null 2>&1 || bun install -g https://github.com/tobi/qmd`
-- Optional search setup: `qmd collection add ~/.pi/agent/memory --name pi-memory && qmd embed`
+- Optional search setup: `qmd collection add "$OBSIDIAN_PATH/pi" --name pi-obsidian-memory && qmd embed`
 
 ## Coding Style & Naming Conventions
 
@@ -40,7 +40,7 @@ Runtime data lives outside the repo under `~/.pi/agent/memory/` (`MEMORY.md`, `S
 - Add or update a failing test first that reproduces the bug or captures the new requirement; implement code only after the test fails for the expected reason.
 - Keep tests green after implementation and after any refactor; do not merge with skipped failing tests.
 - Every bug fix must include a regression test that fails before the fix and passes after it.
-- Tests touch `~/.pi/agent/memory/`; ensure backups/restores remain intact and new tests don’t leak user data.
+- E2E/eval tests touch the directory resolved from `PI_MEMORY_DIR > OBSIDIAN_PATH/pi > ~/.pi/agent/memory`; ensure backups/restores remain intact and new tests don’t leak user data.
 - Prefer behavior-focused assertions (tool availability, file contents, cross-session recall). Keep timeouts generous for model latency.
 
 ## Commit & Pull Request Guidelines

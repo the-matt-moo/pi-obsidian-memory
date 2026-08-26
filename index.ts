@@ -5,7 +5,7 @@
  * Core memory tools (write/read/scratchpad) work without qmd installed.
  * The memory_search tool requires qmd for keyword, semantic, and hybrid search.
  *
- * Layout (under ~/.pi/agent/memory/):
+ * Layout (under $OBSIDIAN_PATH/pi, or ~/.pi/agent/memory when unset):
  *   MEMORY.md              — curated long-term memory (decisions, preferences, durable facts)
  *   SCRATCHPAD.md           — checklist of things to keep in mind / fix later
  *   daily/YYYY-MM-DD.md    — daily append-only log (today + yesterday loaded at session start)
@@ -26,6 +26,7 @@
 import { type ExecFileOptions, execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { type Message, StringEnum, Type } from "@earendil-works/pi-ai";
 import { complete } from "@earendil-works/pi-ai/compat";
@@ -42,18 +43,21 @@ import {
 // ---------------------------------------------------------------------------
 
 type MemoryEnv = Partial<
-	Record<"PI_MEMORY_DIR" | "HOME" | "USERPROFILE" | "HOMEDRIVE" | "HOMEPATH", string | undefined>
+	Record<"PI_MEMORY_DIR" | "OBSIDIAN_PATH" | "HOME" | "USERPROFILE" | "HOMEDRIVE" | "HOMEPATH", string | undefined>
 > & {
 	[key: string]: string | undefined;
 };
 
 export function resolveMemoryDir(env: MemoryEnv = process.env): string {
-	if (env.PI_MEMORY_DIR) return env.PI_MEMORY_DIR;
+	const explicitDir = env.PI_MEMORY_DIR?.trim();
+	if (explicitDir) return explicitDir;
+	const obsidianDir = env.OBSIDIAN_PATH?.trim();
+	if (obsidianDir) return path.join(obsidianDir, "pi");
 	const home =
-		env.HOME ??
-		env.USERPROFILE ??
+		(env.HOME?.trim() || undefined) ??
+		(env.USERPROFILE?.trim() || undefined) ??
 		(env.HOMEDRIVE && env.HOMEPATH ? `${env.HOMEDRIVE}${env.HOMEPATH}` : undefined) ??
-		"~";
+		os.homedir();
 	return path.join(home, ".pi", "agent", "memory");
 }
 
@@ -1010,6 +1014,7 @@ export function _clearQmdStatusCaches() {
 }
 
 const QMD_REPO_URL = "https://github.com/tobi/qmd";
+export const QMD_COLLECTION = "pi-obsidian-memory";
 
 export function qmdInstallInstructions(): string {
 	return [
@@ -1021,26 +1026,27 @@ export function qmdInstallInstructions(): string {
 		"",
 		"The extension auto-creates the collection on next session start.",
 		"To set it up manually instead:",
-		`  qmd collection add ${MEMORY_DIR} --name pi-memory`,
+		`  qmd collection add ${MEMORY_DIR} --name ${QMD_COLLECTION}`,
 		"  qmd embed",
 	].join("\n");
 }
 
 export function qmdCollectionInstructions(): string {
 	return [
-		"qmd collection pi-memory is not configured.",
+		`qmd collection ${QMD_COLLECTION} is not configured.`,
 		"",
 		"Set up the collection (one-time):",
-		`  qmd collection add ${MEMORY_DIR} --name pi-memory`,
+		`  qmd collection add ${MEMORY_DIR} --name ${QMD_COLLECTION}`,
 		"  qmd embed",
 	].join("\n");
 }
 
-/** Auto-create the pi-memory collection and path contexts in qmd. */
+/** Auto-create the package-specific collection and path contexts in qmd. */
 export async function setupQmdCollection(): Promise<boolean> {
+	ensureDirs();
 	try {
 		await new Promise<void>((resolve, reject) => {
-			execFileFn("qmd", ["collection", "add", MEMORY_DIR, "--name", "pi-memory"], { timeout: 10_000 }, (err) =>
+			execFileFn("qmd", ["collection", "add", MEMORY_DIR, "--name", QMD_COLLECTION], { timeout: 10_000 }, (err) =>
 				err ? reject(err) : resolve(),
 			);
 		});
@@ -1057,7 +1063,7 @@ export async function setupQmdCollection(): Promise<boolean> {
 	for (const [ctxPath, desc] of contexts) {
 		try {
 			await new Promise<void>((resolve, reject) => {
-				execFileFn("qmd", ["context", "add", ctxPath, desc, "-c", "pi-memory"], { timeout: 10_000 }, (err) =>
+				execFileFn("qmd", ["context", "add", ctxPath, desc, "-c", QMD_COLLECTION], { timeout: 10_000 }, (err) =>
 					err ? reject(err) : resolve(),
 				);
 			});
@@ -1065,9 +1071,9 @@ export async function setupQmdCollection(): Promise<boolean> {
 			// Ignore — context may already exist
 		}
 	}
-	// Seed the cache so checkCollection("pi-memory") doesn't redundantly re-run
+	// Seed the cache so checkCollection(QMD_COLLECTION) doesn't redundantly re-run
 	// setupQmdCollection during the short negative-cache window.
-	qmdCollectionStatusCache.set("pi-memory", { checkedAt: Date.now(), exists: true });
+	qmdCollectionStatusCache.set(QMD_COLLECTION, { checkedAt: Date.now(), exists: true });
 	return true;
 }
 
@@ -1106,7 +1112,14 @@ export function checkCollection(name: string): Promise<boolean> {
 						exists = collections.some((entry) => {
 							if (typeof entry === "string") return entry === name;
 							if (entry && typeof entry === "object" && "name" in entry) {
-								return (entry as { name?: string }).name === name;
+								const entryObj = entry as { name?: string; pwd?: string };
+								if (entryObj.name !== name) return false;
+								// Validate the collection points to our resolved memory directory
+								if (entryObj.pwd && MEMORY_DIR) {
+									return path.resolve(entryObj.pwd) === path.resolve(MEMORY_DIR);
+								}
+								// If pwd is missing, accept the name match but log a warning
+								return true;
 							}
 							return false;
 						});
@@ -1203,7 +1216,7 @@ export async function searchRelevantMemories(prompt: string): Promise<string> {
 
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	try {
-		const hasCollection = await checkCollection("pi-memory");
+		const hasCollection = await checkCollection(QMD_COLLECTION);
 		if (!hasCollection) return "";
 
 		const results = await Promise.race([
@@ -1294,7 +1307,7 @@ export function runQmdSearch(
 	limit: number,
 ): Promise<{ results: QmdSearchResult[]; stderr: string }> {
 	const subcommand = mode === "keyword" ? "search" : mode === "semantic" ? "vsearch" : "query";
-	const args = [subcommand, "--json", "-c", "pi-memory", "-n", String(limit), query];
+	const args = [subcommand, "--json", "-c", QMD_COLLECTION, "-n", String(limit), query];
 	const timeoutMs = getQmdSearchTimeoutMs();
 
 	return new Promise((resolve, reject) => {
@@ -1450,7 +1463,7 @@ export default function (pi: ExtensionAPI) {
 			return;
 		}
 
-		const hasCollection = await checkCollection("pi-memory");
+		const hasCollection = await checkCollection(QMD_COLLECTION);
 		if (!hasCollection) {
 			await setupQmdCollection();
 		}
@@ -2253,7 +2266,7 @@ export default function (pi: ExtensionAPI) {
 				};
 			}
 
-			let hasCollection = await checkCollection("pi-memory");
+			let hasCollection = await checkCollection(QMD_COLLECTION);
 			if (!hasCollection) {
 				const created = await setupQmdCollection();
 				if (created) {
@@ -2265,7 +2278,7 @@ export default function (pi: ExtensionAPI) {
 					content: [
 						{
 							type: "text",
-							text: "Could not set up qmd pi-memory collection. Check that qmd is working and the memory directory exists.",
+							text: `Could not set up qmd ${QMD_COLLECTION} collection. Check that qmd is working and the memory directory exists.`,
 						},
 					],
 					isError: true,
@@ -2353,19 +2366,24 @@ export default function (pi: ExtensionAPI) {
 		label: "Memory Status",
 		description:
 			"Report the health of the memory system: where files live, what's stored, " +
-			"whether qmd search is available, whether the pi-memory collection exists, " +
+			`whether qmd search is available, whether the ${QMD_COLLECTION} collection exists, ` +
 			"whether embeddings are ready, and the active configuration. " +
 			"Use this when search behaves unexpectedly or to confirm setup.",
 		parameters: Type.Object({}),
 		async execute(_toolCallId, _params, _signal, _onUpdate, _ctx) {
 			ensureDirs();
 			const inv = getMemoryInventory();
+			const storageSource = process.env.PI_MEMORY_DIR?.trim()
+				? "PI_MEMORY_DIR"
+				: process.env.OBSIDIAN_PATH?.trim()
+					? "OBSIDIAN_PATH/pi"
+					: "default";
 
 			const qmdOk = qmdAvailable || (await detectQmd());
 			let collectionOk = false;
 			let embeddings: "ready" | "missing" | "unknown" | "n/a" = "n/a";
 			if (qmdOk) {
-				collectionOk = await checkCollection("pi-memory");
+				collectionOk = await checkCollection(QMD_COLLECTION);
 				embeddings = collectionOk ? await probeEmbeddings() : "n/a";
 			}
 
@@ -2383,7 +2401,7 @@ export default function (pi: ExtensionAPI) {
 			];
 
 			if (qmdOk) {
-				lines.push(`- Collection \`pi-memory\`: ${mark(collectionOk)}`);
+				lines.push(`- Collection \`${QMD_COLLECTION}\`: ${mark(collectionOk)}`);
 				if (collectionOk) {
 					const embMark = embeddings === "ready" ? "✓" : embeddings === "missing" ? "⚠" : "?";
 					lines.push(`- Embeddings (semantic/deep): ${embMark} ${embeddings}`);
@@ -2406,10 +2424,12 @@ export default function (pi: ExtensionAPI) {
 			lines.push(
 				"",
 				"## Configuration",
+				`- Storage source: ${storageSource}`,
+				`- OBSIDIAN_PATH: ${process.env.OBSIDIAN_PATH?.trim() ? "set" : "unset"}`,
 				`- PI_MEMORY_SNAPSHOT: ${getSnapshotMode()}`,
 				`- PI_MEMORY_QMD_UPDATE: ${getQmdUpdateMode()}`,
 				`- PI_MEMORY_QMD_SEARCH_TIMEOUT_MS: ${getQmdSearchTimeoutMs()}`,
-				`- PI_MEMORY_DIR: ${process.env.PI_MEMORY_DIR ? "set" : "default"}`,
+				`- PI_MEMORY_DIR: ${process.env.PI_MEMORY_DIR?.trim() ? "set" : "unset"}`,
 				`- PI_MEMORY_EXIT_SUMMARY: ${isExitSummaryEnabled() ? "enabled" : "disabled"}`,
 				`- PI_MEMORY_EXIT_SUMMARY_MODEL: ${process.env.PI_MEMORY_EXIT_SUMMARY_MODEL?.trim() || "session model"}`,
 				`- PI_MEMORY_EXIT_SUMMARY_TIMEOUT_MS: ${getExitSummaryTimeoutMs()}`,
@@ -2419,6 +2439,7 @@ export default function (pi: ExtensionAPI) {
 				content: [{ type: "text", text: lines.join("\n") }],
 				details: {
 					...inv,
+					storageSource,
 					qmd: qmdOk,
 					collection: collectionOk,
 					embeddings,

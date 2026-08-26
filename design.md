@@ -1,4 +1,4 @@
-# pi-memory: Designing Memory for Coding Agents
+# pi-obsidian-memory: Designing Shared Memory for Coding Agents
 
 ## The Problem
 
@@ -48,7 +48,7 @@ Three principles guided the design:
 
 **1. Files are the index.**
 No separate metadata store, no extraction pipeline, no sync to keep in
-agreement. Memory lives in `~/.pi/agent/memory/` as markdown files. qmd
+agreement. Memory lives in `$OBSIDIAN_PATH/pi/` as Markdown files, with `PI_MEMORY_DIR` and the legacy local path available as fallbacks. qmd
 (a full-text + vector search tool) indexes them directly. `git diff` shows
 what changed. `cat` shows what's stored.
 
@@ -147,7 +147,7 @@ the oldest context and most likely to be stale.
          |
          +-- sanitize: strip control chars, limit to 200 chars
          +-- check: qmd available? collection exists?
-         +-- qmd search "what database should we use?" -n 3 -c pi-memory
+         +-- qmd search "what database should we use?" -n 3 -c pi-obsidian-memory
          +-- timeout: 3 seconds (Promise.race)
          +-- format: markdown snippets with file paths
          |
@@ -220,13 +220,13 @@ commands. Now:
        |     no  --> show install instructions, stop
        |     yes --> continue
        |
-       +-- checkCollection("pi-memory") — does collection exist?
+       +-- checkCollection("pi-obsidian-memory") — does collection exist?
        |     yes --> done
        |     no  --> setupQmdCollection()
        |               |
-       |               +-- qmd collection add ~/.pi/agent/memory --name pi-memory
-       |               +-- qmd context add /daily "Daily work logs" -c pi-memory
-       |               +-- qmd context add / "Long-term memory" -c pi-memory
+       |               +-- qmd collection add $OBSIDIAN_PATH/pi --name pi-obsidian-memory
+       |               +-- qmd context add /daily "Daily work logs" -c pi-obsidian-memory
+       |               +-- qmd context add / "Long-term memory" -c pi-obsidian-memory
        |               |
        |               +-- any step fails? log and continue (not critical)
        |
@@ -384,7 +384,7 @@ those are always injected.
 **Status:** The eval infrastructure is built and tested for compilation. We have
 not yet run it with qmd available, so the numbers above are illustrative, not
 measured. The actual delta is unknown until we run the eval on a system with qmd
-installed and a working pi-memory collection.
+installed and a working pi-obsidian-memory collection.
 
 ## Open Questions
 
@@ -410,7 +410,7 @@ after compaction vs ignoring it as noise.
 
 ## Conclusion
 
-pi-memory is a bet on simplicity. Markdown files instead of databases. Full-text
+pi-obsidian-memory is a bet on simplicity and portable vault-backed storage. Markdown files instead of databases. Full-text
 search instead of vector indexes. Content conventions instead of metadata schemas.
 Automatic injection instead of manual retrieval.
 

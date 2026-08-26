@@ -13,6 +13,7 @@ import * as path from "node:path";
 
 import {
 	_clearEmbedInFlight,
+	_clearQmdStatusCaches,
 	_clearUpdateTimer,
 	_getEmbedInFlight,
 	_getUpdateTimer,
@@ -26,6 +27,7 @@ import {
 	buildMemoryContext,
 	buildQmdEnv,
 	buildQmdSpawn,
+	checkCollection,
 	clampSearchLimit,
 	dailyPath,
 	ensureDirs,
@@ -37,6 +39,7 @@ import {
 	isExitSummaryEnabled,
 	nowTimestamp,
 	parseScratchpad,
+	QMD_COLLECTION,
 	qmdCollectionInstructions,
 	qmdInstallInstructions,
 	readFileSafe,
@@ -49,6 +52,7 @@ import {
 	scratchpadClearDone,
 	scratchpadToggle,
 	serializeScratchpad,
+	setupQmdCollection,
 	shortSessionId,
 	todayStr,
 	yesterdayStr,
@@ -248,14 +252,34 @@ describe("nowTimestamp", () => {
 });
 
 describe("resolveMemoryDir", () => {
-	test("prefers PI_MEMORY_DIR", () => {
+	test("prefers PI_MEMORY_DIR over OBSIDIAN_PATH", () => {
 		const env = {
 			PI_MEMORY_DIR: path.join("custom", "memory"),
+			OBSIDIAN_PATH: path.join("vault", "ignored"),
 			HOME: path.join("home", "ignored"),
 			USERPROFILE: path.join("profile", "ignored"),
 		};
 
 		expect(resolveMemoryDir(env)).toBe(env.PI_MEMORY_DIR);
+	});
+
+	test("stores shared memory under the Obsidian vault", () => {
+		const env = {
+			OBSIDIAN_PATH: path.join("shared", "vault"),
+			HOME: path.join("home", "ignored"),
+		};
+
+		expect(resolveMemoryDir(env)).toBe(path.join(env.OBSIDIAN_PATH, "pi"));
+	});
+
+	test("ignores blank path overrides", () => {
+		const env = {
+			PI_MEMORY_DIR: "  ",
+			OBSIDIAN_PATH: "  ",
+			USERPROFILE: path.join("Users", "runneradmin"),
+		};
+
+		expect(resolveMemoryDir(env)).toBe(path.join(env.USERPROFILE, ".pi", "agent", "memory"));
 	});
 
 	test("falls back to USERPROFILE when HOME is unset", () => {
@@ -264,6 +288,19 @@ describe("resolveMemoryDir", () => {
 		};
 
 		expect(resolveMemoryDir(env)).toBe(path.join(env.USERPROFILE, ".pi", "agent", "memory"));
+	});
+
+	test("ignores blank HOME when USERPROFILE is valid", () => {
+		const env = {
+			HOME: "  ",
+			USERPROFILE: path.join("Users", "runneradmin"),
+		};
+
+		expect(resolveMemoryDir(env)).toBe(path.join(env.USERPROFILE, ".pi", "agent", "memory"));
+	});
+
+	test("uses the operating-system home instead of a literal tilde", () => {
+		expect(resolveMemoryDir({})).toBe(path.join(os.homedir(), ".pi", "agent", "memory"));
 	});
 });
 
@@ -627,26 +664,81 @@ describe("buildMemoryContext", () => {
 // ==========================================================================
 
 describe("qmdInstallInstructions", () => {
+	beforeEach(setupTmpDir);
+	afterEach(cleanupTmpDir);
+
 	test("includes qmd repo URL", () => {
 		expect(qmdInstallInstructions()).toContain("github.com/tobi/qmd");
 	});
 
-	test("includes setup commands", () => {
+	test("includes resolved path and package-specific collection", () => {
 		const instructions = qmdInstallInstructions();
-		expect(instructions).toContain("qmd collection add");
+		expect(instructions).toContain(tmpDir);
+		expect(instructions).toContain(`--name ${QMD_COLLECTION}`);
 		expect(instructions).toContain("qmd embed");
 	});
 });
 
 describe("qmdCollectionInstructions", () => {
-	test("mentions collection not configured", () => {
-		expect(qmdCollectionInstructions()).toContain("pi-memory");
+	test("mentions package-specific collection", () => {
+		expect(qmdCollectionInstructions()).toContain(QMD_COLLECTION);
 	});
 
 	test("includes setup commands", () => {
 		const instructions = qmdCollectionInstructions();
 		expect(instructions).toContain("qmd collection add");
 		expect(instructions).toContain("qmd embed");
+	});
+});
+
+describe("qmd collection storage", () => {
+	beforeEach(() => {
+		setupTmpDir();
+		_clearQmdStatusCaches();
+	});
+	afterEach(() => {
+		_resetExecFileForTest();
+		_clearQmdStatusCaches();
+		cleanupTmpDir();
+	});
+
+	test("rejects a package collection that points to another directory", async () => {
+		_setExecFileForTest(((
+			_command: string,
+			_args: string[],
+			_options: unknown,
+			callback: (error: Error | null, stdout: string, stderr: string) => void,
+		) => {
+			callback(null, JSON.stringify([{ name: QMD_COLLECTION, pwd: path.join("old", "memory") }]), "");
+		}) as any);
+
+		expect(await checkCollection(QMD_COLLECTION)).toBe(false);
+	});
+});
+
+describe("setupQmdCollection", () => {
+	beforeEach(setupTmpDir);
+	afterEach(() => {
+		_resetExecFileForTest();
+		cleanupTmpDir();
+	});
+
+	test("creates the memory directory and package-specific collection", async () => {
+		fs.rmSync(tmpDir, { recursive: true, force: true });
+		const calls: string[][] = [];
+		_setExecFileForTest(((
+			command: string,
+			args: string[],
+			_options: unknown,
+			callback: (error: Error | null, stdout: string, stderr: string) => void,
+		) => {
+			calls.push([command, ...args]);
+			callback(null, "", "");
+		}) as any);
+
+		expect(await setupQmdCollection()).toBe(true);
+		expect(fs.existsSync(tmpDir)).toBe(true);
+		expect(calls[0]).toEqual(["qmd", "collection", "add", tmpDir, "--name", QMD_COLLECTION]);
 	});
 });
 
@@ -1324,6 +1416,24 @@ describe("memory_status tool", () => {
 	test("registers with correct name", () => {
 		expect(tools.memory_status).toBeDefined();
 		expect(tools.memory_status.name).toBe("memory_status");
+	});
+
+	test("reports the Obsidian storage source", async () => {
+		const originalObsidian = process.env.OBSIDIAN_PATH;
+		const originalMemory = process.env.PI_MEMORY_DIR;
+		delete process.env.PI_MEMORY_DIR;
+		process.env.OBSIDIAN_PATH = path.join("shared", "vault");
+		_setQmdAvailable(false);
+		try {
+			const result = await tools.memory_status.execute("c1", {}, null, null, {});
+			expect(result.content[0].text).toContain("Storage source: OBSIDIAN_PATH/pi");
+			expect(result.details.storageSource).toBe("OBSIDIAN_PATH/pi");
+		} finally {
+			if (originalObsidian === undefined) delete process.env.OBSIDIAN_PATH;
+			else process.env.OBSIDIAN_PATH = originalObsidian;
+			if (originalMemory === undefined) delete process.env.PI_MEMORY_DIR;
+			else process.env.PI_MEMORY_DIR = originalMemory;
+		}
 	});
 
 	test("reports file inventory and qmd-unavailable state without throwing", async () => {
