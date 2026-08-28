@@ -989,11 +989,6 @@ export function _setQmdAvailable(value: boolean) {
 	qmdAvailabilityCheckedAt = Date.now();
 }
 
-/** Get current qmd availability flag (for testing). */
-export function _getQmdAvailable(): boolean {
-	return qmdAvailable;
-}
-
 /** Get current update timer (for testing). */
 export function _getUpdateTimer(): ReturnType<typeof setTimeout> | null {
 	return updateTimer;
