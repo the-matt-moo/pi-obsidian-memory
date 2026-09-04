@@ -118,6 +118,19 @@ Without qmd, the core tools still work fully — only `memory_search` and select
 | `memory_search` | Search across all memory files (requires qmd) |
 | `memory_status` | Health check: where files live, qmd/collection/embeddings state, active config |
 
+### Explicit slash commands
+
+These commands persist only when explicitly invoked:
+
+```text
+/rule Always use pnpm, never npm.
+/memory We chose PostgreSQL for backend services.
+```
+
+- `/rule <text>` appends the instruction to global `AGENTS.md`. Run `/reload` afterward to apply it immediately.
+- `/memory <text>` appends a timestamped entry to `MEMORY.md` and refreshes the injected memory on the next turn.
+- Neither command asks the model to decide whether to persist the content.
+
 ### memory_search modes
 
 | Mode | Speed | Method | Best for |
@@ -168,7 +181,11 @@ Before every agent turn, the following are injected into the system prompt (in p
 3. **MEMORY.md** (up to 4K chars, middle-truncated)
 4. **Yesterday's daily log** (up to 3K chars, tail — lowest priority, trimmed first)
 
-Total injection is capped at 16K chars.
+Total injection is capped at 16K chars. This hook is independent of the selected model and thinking level; disabling the extension also disables memory injection.
+
+### Rules belong to Pi
+
+Keep `MEMORY.md` for durable facts, decisions, preferences, and history—not mandatory instructions. Pi already loads rules natively from global `~/.pi/agent/AGENTS.md` and project/parent `AGENTS.md` files. Use `APPEND_SYSTEM.md` only when instructions must be appended directly to Pi's system prompt; `SYSTEM.md` replaces Pi's default prompt and is rarely appropriate. Prompt templates are invoked commands, not always-on rules.
 
 ### KV cache-stable snapshot (default)
 

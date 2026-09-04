@@ -78,21 +78,25 @@ function cleanupTmpDir() {
 	fs.rmSync(tmpDir, { recursive: true, force: true });
 }
 
-/** Create a mock ExtensionAPI and capture registered tools/hooks. */
+/** Create a mock ExtensionAPI and capture registered tools/hooks/commands. */
 function createMockPi() {
 	const tools: Record<string, any> = {};
 	const hooks: Record<string, (...args: unknown[]) => unknown> = {};
+	const commands: Record<string, any> = {};
 
 	const pi = {
 		registerTool(toolDef: any) {
 			tools[toolDef.name] = toolDef;
+		},
+		registerCommand(name: string, commandDef: any) {
+			commands[name] = commandDef;
 		},
 		on(event: string, handler: (...args: unknown[]) => unknown) {
 			hooks[event] = handler;
 		},
 	};
 
-	return { pi, tools, hooks };
+	return { pi, tools, hooks, commands };
 }
 
 /** Create a mock tool execution context. */
@@ -2116,7 +2120,56 @@ describe("KV cache stability: memory snapshot", () => {
 // 10. Extension registration
 // ==========================================================================
 
+describe("explicit persistence commands", () => {
+	let previousAgentDir: string | undefined;
+
+	beforeEach(() => {
+		previousAgentDir = process.env.PI_CODING_AGENT_DIR;
+	});
+
+	afterEach(() => {
+		if (previousAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+		else process.env.PI_CODING_AGENT_DIR = previousAgentDir;
+	});
+
+	test("/rule appends the supplied rule to global AGENTS.md", async () => {
+		const agentDir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-memory-agent-"));
+		process.env.PI_CODING_AGENT_DIR = agentDir;
+		try {
+			const mockPi = createMockPi();
+			registerExtension(mockPi.pi as any);
+			await mockPi.commands.rule.handler("Always use pnpm, never npm.", createMockCtx());
+			const content = fs.readFileSync(path.join(agentDir, "AGENTS.md"), "utf-8");
+			expect(content).toContain("Always use pnpm, never npm.");
+			expect(content).toContain("## User Rule");
+		} finally {
+			fs.rmSync(agentDir, { recursive: true, force: true });
+		}
+	});
+
+	test("/memory appends only when explicitly invoked", async () => {
+		setupTmpDir();
+		try {
+			const mockPi = createMockPi();
+			registerExtension(mockPi.pi as any);
+			await mockPi.commands.memory.handler("We chose PostgreSQL.", createMockCtx());
+			const content = fs.readFileSync(path.join(tmpDir, "MEMORY.md"), "utf-8");
+			expect(content).toContain("We chose PostgreSQL.");
+			expect(content).toContain("<!-- ");
+		} finally {
+			cleanupTmpDir();
+		}
+	});
+});
+
 describe("extension registration", () => {
+	test("registers explicit persistence commands", () => {
+		const mockPi = createMockPi();
+		registerExtension(mockPi.pi as any);
+		expect(mockPi.commands.rule).toBeDefined();
+		expect(mockPi.commands.memory).toBeDefined();
+	});
+
 	test("registers all 7 tools", () => {
 		const mockPi = createMockPi();
 		registerExtension(mockPi.pi as any);

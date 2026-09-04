@@ -48,17 +48,26 @@ type MemoryEnv = Partial<
 	[key: string]: string | undefined;
 };
 
+function resolveHomeDir(env: MemoryEnv): string {
+	return (
+		(env.HOME?.trim() || undefined) ??
+		(env.USERPROFILE?.trim() || undefined) ??
+		(env.HOMEDRIVE && env.HOMEPATH ? `${env.HOMEDRIVE}${env.HOMEPATH}` : undefined) ??
+		os.homedir()
+	);
+}
+
 export function resolveMemoryDir(env: MemoryEnv = process.env): string {
 	const explicitDir = env.PI_MEMORY_DIR?.trim();
 	if (explicitDir) return explicitDir;
 	const obsidianDir = env.OBSIDIAN_PATH?.trim();
 	if (obsidianDir) return path.join(obsidianDir, "pi");
-	const home =
-		(env.HOME?.trim() || undefined) ??
-		(env.USERPROFILE?.trim() || undefined) ??
-		(env.HOMEDRIVE && env.HOMEPATH ? `${env.HOMEDRIVE}${env.HOMEPATH}` : undefined) ??
-		os.homedir();
-	return path.join(home, ".pi", "agent", "memory");
+	return path.join(resolveHomeDir(env), ".pi", "agent", "memory");
+}
+
+export function resolveGlobalAgentsPath(env: MemoryEnv = process.env): string {
+	const agentDir = env.PI_CODING_AGENT_DIR?.trim() || path.join(os.homedir(), ".pi", "agent");
+	return path.join(agentDir, "AGENTS.md");
 }
 
 let MEMORY_DIR = resolveMemoryDir();
@@ -197,6 +206,15 @@ interface PreviewResult {
 
 function normalizeContent(content: string): string {
 	return content.trim();
+}
+
+function appendFileEntry(filePath: string, entry: string): void {
+	const normalized = entry.trim();
+	if (!normalized) return;
+	fs.mkdirSync(path.dirname(filePath), { recursive: true });
+	const existing = readFileSafe(filePath) ?? "";
+	const separator = existing.length === 0 ? "" : existing.endsWith("\n") ? "\n" : "\n\n";
+	fs.appendFileSync(filePath, `${separator}${normalized}\n`, "utf-8");
 }
 
 function truncateLines(lines: string[], maxLines: number, mode: TruncateMode) {
@@ -1558,6 +1576,40 @@ export default function (pi: ExtensionAPI) {
 			exitSummaryReason = "slash-quit";
 		}
 		return { action: "continue" };
+	});
+
+	// --- Explicit persistence commands ---
+	pi.registerCommand("rule", {
+		description: "Append a rule to global AGENTS.md",
+		handler: async (args, ctx) => {
+			const rule = args.trim();
+			if (!rule) {
+				if (ctx.hasUI) ctx.ui.notify("Usage: /rule <instruction>", "warning");
+				return;
+			}
+			const filePath = resolveGlobalAgentsPath();
+			appendFileEntry(filePath, `## User Rule\n\n${rule}`);
+			if (ctx.hasUI) ctx.ui.notify(`Rule added to ${filePath}. Run /reload to apply it.`, "info");
+		},
+	});
+
+	pi.registerCommand("memory", {
+		description: "Explicitly append a durable memory entry",
+		handler: async (args, ctx) => {
+			const content = args.trim();
+			if (!content) {
+				if (ctx.hasUI) ctx.ui.notify("Usage: /memory <fact or decision>", "warning");
+				return;
+			}
+			ensureDirs();
+			const { label } = getSessionLabel(ctx.sessionManager);
+			const filePath = MEMORY_FILE;
+			appendFileEntry(filePath, `<!-- ${nowTimestamp()} [${label}] -->\n${content}`);
+			snapshotDirty = true;
+			await ensureQmdAvailableForUpdate();
+			scheduleQmdUpdate();
+			if (ctx.hasUI) ctx.ui.notify(`Memory added to ${filePath}.`, "info");
+		},
 	});
 
 	// --- Inject memory context before every agent turn ---
