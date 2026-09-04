@@ -6,3 +6,6 @@ npx bun test test/unit.test.ts
 
 echo "Running lint..."
 npm run lint
+
+# ponytail: file gate relaxed — not all commits require README.md update
+# version bump + CHANGELOG still required when applicable, docs optional

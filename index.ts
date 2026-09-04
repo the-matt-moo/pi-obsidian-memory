@@ -121,6 +121,20 @@ export function shortSessionId(sessionId: string): string {
 	return sessionId.slice(0, 8);
 }
 
+export function getSessionLabel(sessionManager: ExtensionContext["sessionManager"]): {
+	sid: string;
+	name?: string;
+	label: string;
+} {
+	const sid = shortSessionId(sessionManager.getSessionId());
+	const sm = sessionManager as ExtensionContext["sessionManager"] & {
+		getSessionName?: () => string | undefined;
+	};
+	const name = typeof sm?.getSessionName === "function" ? sm.getSessionName() : undefined;
+	const label = name ? `${name} (${sid})` : sid;
+	return { sid, name, label };
+}
+
 export function readFileSafe(filePath: string): string | null {
 	try {
 		return fs.readFileSync(filePath, "utf-8");
@@ -354,11 +368,13 @@ function buildExitSummaryPrompt(conversationText: string, truncated: boolean, to
 function formatExitSummaryEntry(
 	summary: string,
 	reason: ExitSummaryReason,
-	sessionId: string,
+	sessionLabel: string,
 	timestamp: string,
+	sessionName?: string,
 ): string {
-	const header = `## Session Summary (auto, exit: ${formatExitSummaryReason(reason)})`;
-	return [`<!-- ${timestamp} [${sessionId}] -->`, header, "", summary.trim()].join("\n");
+	const nameTag = sessionName ? `: ${sessionName}` : "";
+	const header = `## Session Summary${nameTag} (auto, exit: ${formatExitSummaryReason(reason)})`;
+	return [`<!-- ${timestamp} [${sessionLabel}] -->`, header, "", summary.trim()].join("\n");
 }
 
 function getSessionBranch(ctx: ExtensionContext): SessionEntry[] | null {
@@ -1516,9 +1532,9 @@ export default function (pi: ExtensionAPI) {
 				// filtered out for the same reason.
 				if (result?.hasMessages && result.summary && !isExitSummaryEmpty(result.summary)) {
 					const summary = result.summary;
-					const sid = shortSessionId(ctx.sessionManager.getSessionId());
+					const { name, label } = getSessionLabel(ctx.sessionManager);
 					const ts = nowTimestamp();
-					const entry = formatExitSummaryEntry(summary, reason, sid, ts);
+					const entry = formatExitSummaryEntry(summary, reason, label, ts, name);
 					const filePath = dailyPath(todayStr());
 					const existing = readFileSafe(filePath) ?? "";
 					const separator = existing.trim() ? "\n\n" : "";
@@ -1594,7 +1610,7 @@ export default function (pi: ExtensionAPI) {
 	// --- Pre-compaction: auto-capture session handoff ---
 	pi.on("session_before_compact", async (_event, ctx) => {
 		ensureDirs();
-		const sid = shortSessionId(ctx.sessionManager.getSessionId());
+		const { name, label } = getSessionLabel(ctx.sessionManager);
 		const ts = nowTimestamp();
 		const parts: string[] = [];
 
@@ -1626,7 +1642,8 @@ export default function (pi: ExtensionAPI) {
 		try {
 			if (parts.length === 0) return;
 
-			const handoff = [`<!-- HANDOFF ${ts} [${sid}] -->`, "## Session Handoff", ...parts].join("\n");
+			const header = name ? `## Session Handoff: ${name}` : "## Session Handoff";
+			const handoff = [`<!-- HANDOFF ${ts} [${label}] -->`, header, ...parts].join("\n");
 
 			const filePath = dailyPath(todayStr());
 			const existing = readFileSafe(filePath) ?? "";
@@ -1664,7 +1681,7 @@ export default function (pi: ExtensionAPI) {
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 			ensureDirs();
 			const { target, content, mode } = params;
-			const sid = shortSessionId(ctx.sessionManager.getSessionId());
+			const { sid, label } = getSessionLabel(ctx.sessionManager);
 			const ts = nowTimestamp();
 
 			if (target === "daily") {
@@ -1680,7 +1697,7 @@ export default function (pi: ExtensionAPI) {
 					: "\n\nDaily log was empty.";
 
 				const separator = existing.trim() ? "\n\n" : "";
-				const stamped = `<!-- ${ts} [${sid}] -->\n${content}`;
+				const stamped = `<!-- ${ts} [${label}] -->\n${content}`;
 				fs.writeFileSync(filePath, existing + separator + stamped, "utf-8");
 				await ensureQmdAvailableForUpdate();
 				scheduleQmdUpdate();
@@ -1721,7 +1738,7 @@ export default function (pi: ExtensionAPI) {
 			snapshotDirty = true;
 
 			if (mode === "overwrite") {
-				const stamped = `<!-- last updated: ${ts} [${sid}] -->\n${content}`;
+				const stamped = `<!-- last updated: ${ts} [${label}] -->\n${content}`;
 				fs.writeFileSync(MEMORY_FILE, stamped, "utf-8");
 				await ensureQmdAvailableForUpdate();
 				scheduleQmdUpdate();
@@ -1741,7 +1758,7 @@ export default function (pi: ExtensionAPI) {
 
 			// append (default)
 			const separator = existing.trim() ? "\n\n" : "";
-			const stamped = `<!-- ${ts} [${sid}] -->\n${content}`;
+			const stamped = `<!-- ${ts} [${label}] -->\n${content}`;
 			fs.writeFileSync(MEMORY_FILE, existing + separator + stamped, "utf-8");
 			await ensureQmdAvailableForUpdate();
 			scheduleQmdUpdate();

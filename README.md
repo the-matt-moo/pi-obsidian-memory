@@ -27,9 +27,11 @@ When `OBSIDIAN_PATH` is set, everything lives in `$OBSIDIAN_PATH/pi/` as Markdow
 
 ```bash
 $ cat "$OBSIDIAN_PATH/pi/MEMORY.md"
-<!-- 2026-06-07 10:12:03 [a1b2c3d4] -->
+<!-- 2026-06-07 10:12:03 [Auth Refactor (a1b2c3d4)] -->
 #preference [[package-manager]] Always use pnpm in this repo, never npm.
 ```
+
+Log entries include human-readable session names (when set via the Pi SDK) alongside truncated session IDs, making vault navigation easier. Sessions without explicit names default to ID-only format.
 
 ## Installation
 

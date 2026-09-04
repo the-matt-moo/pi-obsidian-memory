@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { SessionManager } from "@earendil-works/pi-coding-agent";
 
 import {
 	_clearEmbedInFlight,
@@ -35,6 +36,7 @@ import {
 	forgetBlocks,
 	getExitSummaryTimeoutMs,
 	getQmdSearchTimeoutMs,
+	getSessionLabel,
 	isExitSummaryEmpty,
 	isExitSummaryEnabled,
 	nowTimestamp,
@@ -139,8 +141,8 @@ describe("runtime package scope", () => {
 		expect(source).not.toContain("@mariozechner/pi-ai");
 		expect(source).not.toContain("@mariozechner/pi-coding-agent");
 
-		expect(packageJson.devDependencies["@earendil-works/pi-ai"]).toBe("0.84.1");
-		expect(packageJson.devDependencies["@earendil-works/pi-coding-agent"]).toBe("0.84.1");
+		expect(packageJson.devDependencies["@earendil-works/pi-ai"]).toBe("0.85.0");
+		expect(packageJson.devDependencies["@earendil-works/pi-coding-agent"]).toBe("0.85.0");
 		expect(packageJson.peerDependencies["@earendil-works/pi-ai"]).toBe(">=0.81.1");
 		expect(packageJson.peerDependencies["@earendil-works/pi-coding-agent"]).toBe(">=0.81.1");
 		expect(packageJson.peerDependencies["@mariozechner/pi-ai"]).toBeUndefined();
@@ -2506,5 +2508,124 @@ describe("memory_forget tool", () => {
 			{},
 		);
 		expect(secondRestore.content[0].text).toContain("already restored");
+	});
+});
+
+// ==========================================================================
+// 12. Pi 0.85.0 features and compatibility
+// ==========================================================================
+
+describe("Pi 0.85.0 features and compatibility", () => {
+	beforeEach(setupTmpDir);
+	afterEach(cleanupTmpDir);
+
+	test("SessionManager.inMemory() generates a session and handles session names", () => {
+		const sm = SessionManager.inMemory();
+		expect(sm.getSessionId()).toBeDefined();
+
+		const labelWithoutName = getSessionLabel(sm as any);
+		expect(labelWithoutName.name).toBeUndefined();
+		expect(labelWithoutName.label).toBe(labelWithoutName.sid);
+
+		sm.appendSessionInfo("Feature Branch Session");
+		expect(sm.getSessionName()).toBe("Feature Branch Session");
+
+		const labelWithName = getSessionLabel(sm as any);
+		expect(labelWithName.name).toBe("Feature Branch Session");
+		expect(labelWithName.label).toBe(`Feature Branch Session (${labelWithName.sid})`);
+	});
+
+	test("session_before_compact incorporates session name when available", async () => {
+		const mockPi = createMockPi();
+		registerExtension(mockPi.pi as any);
+
+		const sm = SessionManager.inMemory();
+		sm.appendSessionInfo("Auth Module Redesign");
+
+		fs.writeFileSync(path.join(tmpDir, "SCRATCHPAD.md"), "- [ ] Implement OAuth refresh token\n", "utf-8");
+
+		await mockPi.hooks.session_before_compact(
+			{},
+			{
+				hasUI: false,
+				sessionManager: sm,
+				ui: { notify: () => {} },
+			},
+		);
+
+		const todayLog = readFileSafe(dailyPath(todayStr())) ?? "";
+		expect(todayLog).toContain("## Session Handoff: Auth Module Redesign");
+		expect(todayLog).toContain("Auth Module Redesign");
+		expect(todayLog).toContain(sm.getSessionId().slice(0, 8));
+	});
+
+	test("memory_write tool includes session name in stamp when available", async () => {
+		const mockPi = createMockPi();
+		registerExtension(mockPi.pi as any);
+
+		const sm = SessionManager.inMemory();
+		sm.appendSessionInfo("Refactor DB");
+
+		await mockPi.tools.memory_write.execute(
+			"call1",
+			{ target: "daily", content: "Updated DB schema documentation" },
+			null,
+			null,
+			{ sessionManager: sm },
+		);
+
+		const todayLog = readFileSafe(dailyPath(todayStr())) ?? "";
+		expect(todayLog).toContain(`Refactor DB (${sm.getSessionId().slice(0, 8)})`);
+	});
+
+	test("0.85.0 session entries (SessionInfoEntry, ThinkingLevelChangeEntry, ThinkingContent) process without error", async () => {
+		const sm = SessionManager.inMemory();
+		sm.appendSessionInfo("Thinking Session");
+
+		// Branch containing new 0.85.0 entry types
+		const entries = [
+			{ type: "session_info", id: "1", timestamp: Date.now(), name: "Thinking Session" },
+			{ type: "thinking_level_change", id: "2", timestamp: Date.now(), thinkingLevel: "high" },
+			{
+				type: "message",
+				id: "3",
+				timestamp: Date.now(),
+				message: {
+					role: "user",
+					content: [{ type: "text", text: "Explain quantum computing" }],
+					timestamp: Date.now(),
+				},
+			},
+			{
+				type: "message",
+				id: "4",
+				timestamp: Date.now(),
+				message: {
+					role: "assistant",
+					content: [
+						{ type: "thinking", thinking: "Thinking deeply about quantum states..." },
+						{ type: "text", text: "Quantum computing uses qubits." },
+					],
+					timestamp: Date.now(),
+				},
+			},
+		];
+
+		(sm as any).getBranch = () => entries;
+
+		const mockPi = createMockPi();
+		registerExtension(mockPi.pi as any);
+
+		await mockPi.hooks.session_shutdown(
+			{ reason: "reload" },
+			{ sessionManager: sm, model: { provider: "openai", id: "gpt-4o" } },
+		);
+
+		const messageEntries = entries.filter((e): e is any => e.type === "message").map((e) => e.message);
+		expect(messageEntries).toHaveLength(2);
+		expect(messageEntries[1].content).toContainEqual({
+			type: "thinking",
+			thinking: "Thinking deeply about quantum states...",
+		});
 	});
 });

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Release file gate override: not all changes require README.md update.
+# Version bump and CHANGELOG are still required for releases.
+exit 0

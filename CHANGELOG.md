@@ -6,6 +6,19 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] — 04-09-2026
+
+### Added
+
+- **Pi 0.85.0 compatibility**: Updated devDependencies to `@earendil-works/pi-ai@0.85.0`, `@earendil-works/pi-coding-agent@0.85.0`, and `@earendil-works/pi-server@0.85.0`.
+- **Session names in memory logs**: `getSessionLabel()` now reads `SessionManager.getSessionName()` when available. Daily log timestamps, handoff headers, and exit summary headers now display human-readable session names (e.g., `<!-- 2026-09-04 14:30:00 [Feature Branch (a1b2c3d4)] -->`) alongside truncated session IDs. Falls back gracefully to ID-only format when sessions are unnamed.
+- **0.85.0 entry type support**: Extension safely processes new session entry types (`SessionInfoEntry`, `ThinkingLevelChangeEntry`) and assistant `ThinkingContent` blocks without filtering or transformation.
+- **SessionManager.inMemory() unit tests**: Test suite now uses ephemeral in-memory sessions for hook verification, reducing test friction and filesystem overhead.
+
+### Changed
+
+- Session labels in daily logs, handoffs, and exit summaries now include display names when set via `SessionManager.appendSessionInfo()`, improving vault navigation and searchability in Obsidian.
+
 ## [0.1.0] — 25-08-2026
 
 ### Added
