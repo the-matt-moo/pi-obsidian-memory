@@ -145,8 +145,8 @@ describe("runtime package scope", () => {
 		expect(source).not.toContain("@mariozechner/pi-ai");
 		expect(source).not.toContain("@mariozechner/pi-coding-agent");
 
-		expect(packageJson.devDependencies["@earendil-works/pi-ai"]).toBe("0.86.0");
-		expect(packageJson.devDependencies["@earendil-works/pi-coding-agent"]).toBe("0.86.0");
+		expect(packageJson.devDependencies["@earendil-works/pi-ai"]).toBe("0.86.1");
+		expect(packageJson.devDependencies["@earendil-works/pi-coding-agent"]).toBe("0.86.1");
 		expect(packageJson.peerDependencies["@earendil-works/pi-ai"]).toBe(">=0.81.1");
 		expect(packageJson.peerDependencies["@earendil-works/pi-coding-agent"]).toBe(">=0.81.1");
 		expect(packageJson.peerDependencies["@mariozechner/pi-ai"]).toBeUndefined();
