@@ -1,11 +1,39 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "Running tests..."
-npx bun test test/unit.test.ts
+# Ensure bun and node/npm paths are in PATH for all environments (Git GUI, Git Bash, WSL, VS Code)
+export PATH="$HOME/.bun/bin:${USERPROFILE:-}/.bun/bin:/mnt/c/Users/Tench/.bun/bin:/c/Users/Tench/.bun/bin:C:/Users/Tench/.bun/bin:/c/Program Files/nodejs:C:/Program Files/nodejs:$PATH"
+
+find_bun() {
+  if command -v bun >/dev/null 2>&1; then
+    echo "bun"
+    return 0
+  fi
+
+  for candidate in \
+    "$HOME/.bun/bin/bun" \
+    "$HOME/.bun/bin/bun.exe" \
+    "/mnt/c/Users/Tench/.bun/bin/bun.exe" \
+    "/c/Users/Tench/.bun/bin/bun.exe" \
+    "C:/Users/Tench/.bun/bin/bun.exe" \
+    "${USERPROFILE:-}/.bun/bin/bun.exe"
+  do
+    if [ -f "$candidate" ] || [ -x "$candidate" ]; then
+      echo "$candidate"
+      return 0
+    fi
+  done
+
+  echo "bun"
+}
+
+BUN_CMD="$(find_bun)"
+
+echo "Running tests using $BUN_CMD..."
+"$BUN_CMD" test test/unit.test.ts
 
 echo "Running lint..."
-npm run lint
+"$BUN_CMD" run lint
 
 # ponytail: file gate relaxed — not all commits require README.md update
 # version bump + CHANGELOG still required when applicable, docs optional
