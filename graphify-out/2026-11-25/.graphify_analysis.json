@@ -1,0 +1,546 @@
+{
+  "communities": {
+    "0": [
+      "index_buildqmdenv",
+      "index_buildqmdspawn",
+      "index_clearembedinflight",
+      "index_clearqmdstatuscaches",
+      "index_clearupdatetimer",
+      "index_ensuredirs",
+      "index_getembedinflight",
+      "index_getupdatetimer",
+      "index_isexitsummaryempty",
+      "index_isqmdcommand",
+      "index_qmd_collection",
+      "index_qmdcollectioninstructions",
+      "index_resetbasedir",
+      "index_resetexecfilefortest",
+      "index_resetmemorysnapshot",
+      "index_resetqmdjsresolutionfortest",
+      "index_resolvehomedir",
+      "index_resolvememorydir",
+      "index_resolveqmdjspath",
+      "index_scratchpaditem",
+      "index_setbasedir",
+      "index_setexecfilefortest",
+      "index_setqmdavailable",
+      "index_setupqmdcollection",
+      "index_shouldskipexitsummaryforreason",
+      "index_shouldsummarizelifecycletransitions",
+      "ref_bun_test",
+      "ref_node_assert",
+      "ref_node_os",
+      "test_qmd_cache",
+      "test_qmd_cache_execcallback",
+      "test_qmd_cache_execfilefn",
+      "test_qmd_cache_mockexecfile",
+      "test_qmd_cache_tempdir",
+      "test_unit_test",
+      "test_unit_test_cleanuptmpdir",
+      "test_unit_test_createmockctx",
+      "test_unit_test_createmockpi",
+      "test_unit_test_createshutdownctx",
+      "test_unit_test_setuptmpdir"
+    ],
+    "1": [
+      "test_e2e",
+      "test_e2e_assert",
+      "test_e2e_assertpiexitedok",
+      "test_e2e_backupfile",
+      "test_e2e_checkpi",
+      "test_e2e_checkqmdavailable",
+      "test_e2e_checkqmdcollection",
+      "test_e2e_daily_dir",
+      "test_e2e_errors",
+      "test_e2e_extension_path",
+      "test_e2e_formatpifailure",
+      "test_e2e_main",
+      "test_e2e_memory_dir",
+      "test_e2e_memory_file",
+      "test_e2e_piresult",
+      "test_e2e_registeredtoolnames",
+      "test_e2e_registeredtools",
+      "test_e2e_restorefile",
+      "test_e2e_runpi",
+      "test_e2e_runqmdupdate",
+      "test_e2e_runtool",
+      "test_e2e_scratchpad_file",
+      "test_e2e_test",
+      "test_e2e_testcontextinjectiondirect",
+      "test_e2e_testdailylog",
+      "test_e2e_testextensionloads",
+      "test_e2e_testhandoffsurvivestonextsession",
+      "test_e2e_testmemorysearchgraceful",
+      "test_e2e_testmemorysearchnoresultswithqmd",
+      "test_e2e_testmemorysearchwithqmd",
+      "test_e2e_testmemorywriteandrecall",
+      "test_e2e_testscratchpadcycle",
+      "test_e2e_testselectiveinjection",
+      "test_e2e_testtagsinsearch",
+      "test_e2e_todaystr",
+      "test_e2e_toolexecutioncontext",
+      "test_e2e_toolresulttext"
+    ],
+    "2": [
+      "ref_node_child_process",
+      "ref_node_fs",
+      "ref_node_path",
+      "scripts_postinstall",
+      "scripts_postinstall_configuregithooks",
+      "scripts_postinstall_fs",
+      "scripts_postinstall_isdevcheckout",
+      "scripts_postinstall_packageroot",
+      "scripts_postinstall_path",
+      "scripts_postinstall_spawnsync",
+      "test_eval_recall",
+      "test_eval_recall_backupfile",
+      "test_eval_recall_corpus",
+      "test_eval_recall_daily_dir",
+      "test_eval_recall_daysago",
+      "test_eval_recall_eval_runs",
+      "test_eval_recall_extension_path",
+      "test_eval_recall_main",
+      "test_eval_recall_memory_dir",
+      "test_eval_recall_memory_file",
+      "test_eval_recall_memoryentry",
+      "test_eval_recall_piresult",
+      "test_eval_recall_printresults",
+      "test_eval_recall_questionresult",
+      "test_eval_recall_questions",
+      "test_eval_recall_recallquestion",
+      "test_eval_recall_restorefile",
+      "test_eval_recall_runevalround",
+      "test_eval_recall_runpi",
+      "test_eval_recall_runqmdupdate",
+      "test_eval_recall_scoreresponse",
+      "test_eval_recall_scratchpad_file",
+      "test_eval_recall_seedcorpus",
+      "test_eval_recall_todaystr"
+    ],
+    "3": [
+      "index",
+      "index_buildexitsummaryprompt",
+      "index_daily_dir",
+      "index_execfilefn",
+      "index_execfilewithqmdoptions",
+      "index_exit_summary_system_prompt",
+      "index_exitsummaryreason",
+      "index_exitsummaryresult",
+      "index_formatexitsummaryentry",
+      "index_formatexitsummaryreason",
+      "index_generateexitsummary",
+      "index_getsessionbranch",
+      "index_memory_dir",
+      "index_memory_file",
+      "index_memoryenv",
+      "index_memorytarget",
+      "index_previewresult",
+      "index_qmd_js_rel",
+      "index_qmdcollectionstatuscache",
+      "index_qmdsearchresult",
+      "index_recovery_dir",
+      "index_recoveryrecord",
+      "index_resolveexitsummaryapikey",
+      "index_resolveexitsummarymodel",
+      "index_resolveglobalagentspath",
+      "index_scratchpad_file",
+      "index_truncateconversationforsummary",
+      "index_truncatemode",
+      "index_truncatetext",
+      "ref_node_crypto"
+    ],
+    "4": [
+      "agents",
+      "agents_activity_tracking",
+      "agents_tdd_policy",
+      "context_injection",
+      "daily_log_file",
+      "design",
+      "design_fail_gracefully",
+      "design_files_are_the_index",
+      "design_letta_benchmark",
+      "design_no_knowledge_graph",
+      "exit_summary",
+      "kv_cache_stable_snapshot",
+      "memory_dir_resolution",
+      "memory_md_file",
+      "qmd",
+      "qmd_auto_setup",
+      "qmd_debounced_update",
+      "scratchpad_md_file",
+      "selective_injection",
+      "session_handoff",
+      "slash_memory_command",
+      "slash_rule_command",
+      "tags_and_links",
+      "tool_memory_search",
+      "tool_memory_status",
+      "tool_memory_write",
+      "tool_scratchpad"
+    ],
+    "5": [
+      "biome",
+      "biome_files",
+      "biome_files_includes",
+      "biome_formatter",
+      "biome_formatter_enabled",
+      "biome_formatter_formatwitherrors",
+      "biome_formatter_indentstyle",
+      "biome_formatter_indentwidth",
+      "biome_formatter_linewidth",
+      "biome_linter",
+      "biome_linter_enabled",
+      "biome_linter_rules",
+      "biome_rules_recommended",
+      "biome_rules_style",
+      "biome_rules_suspicious",
+      "biome_schema",
+      "biome_style_nononnullassertion",
+      "biome_style_useconst",
+      "biome_style_usenodejsimportprotocol",
+      "biome_suspicious_noexplicitany"
+    ],
+    "6": [
+      "index_clampsearchlimit",
+      "index_dailypath",
+      "index_execute",
+      "index_forgetblocks",
+      "index_getexitsummarytimeoutms",
+      "index_getsessionlabel",
+      "index_getsnapshotmode",
+      "index_isexitsummaryenabled",
+      "index_isrecoveryrecord",
+      "index_isvaliddailydate",
+      "index_qmdinstallinstructions",
+      "index_readrecoveryrecord",
+      "index_recoverypath",
+      "index_scratchpadadd",
+      "index_scratchpadcleardone",
+      "index_scratchpadtoggle",
+      "index_serializescratchpad",
+      "index_shortsessionid",
+      "index_writerecoveryrecord"
+    ],
+    "7": [
+      "package",
+      "package_author",
+      "package_description",
+      "package_files",
+      "package_homepage",
+      "package_keywords",
+      "package_license",
+      "package_main",
+      "package_name",
+      "package_type",
+      "package_version",
+      "ref_biomejs_biome",
+      "ref_earendil_works_pi_ai",
+      "ref_earendil_works_pi_coding_agent",
+      "ref_earendil_works_pi_server",
+      "ref_tenchi4u_pi_obsidian_memory",
+      "ref_tsx",
+      "ref_typescript"
+    ],
+    "8": [
+      "index_buildmemorycontext",
+      "index_buildpreview",
+      "index_formatcontextsection",
+      "index_formatpreviewblock",
+      "index_localdatestr",
+      "index_normalizecontent",
+      "index_nowtimestamp",
+      "index_pad2",
+      "index_refreshmemorysnapshot",
+      "index_todaystr",
+      "index_truncatelines",
+      "index_yesterdaystr"
+    ],
+    "9": [
+      "tsconfig",
+      "tsconfig_compileroptions",
+      "tsconfig_compileroptions_lib",
+      "tsconfig_compileroptions_module",
+      "tsconfig_compileroptions_moduleresolution",
+      "tsconfig_compileroptions_noemit",
+      "tsconfig_compileroptions_skiplibcheck",
+      "tsconfig_compileroptions_strict",
+      "tsconfig_compileroptions_target",
+      "tsconfig_compileroptions_types",
+      "tsconfig_include"
+    ],
+    "10": [
+      "index_checkcollection",
+      "index_detectqmd",
+      "index_ensureqmdavailableforupdate",
+      "index_ensureqmdembed",
+      "index_getqmdupdatemode",
+      "index_qmdstatusttl",
+      "index_runqmdupdatenow",
+      "index_scheduleqmdupdate"
+    ],
+    "11": [
+      "index_getqmdresultpath",
+      "index_getqmdresulttext",
+      "index_getqmdsearchtimeoutms",
+      "index_parseqmdjson",
+      "index_probeembeddings",
+      "index_runqmdsearch",
+      "index_searchrelevantmemories",
+      "index_stripansi"
+    ],
+    "12": [
+      "package_devdependencies",
+      "package_devdependencies_biomejs_biome",
+      "package_devdependencies_earendil_works_pi_ai",
+      "package_devdependencies_earendil_works_pi_coding_agent",
+      "package_devdependencies_earendil_works_pi_server",
+      "package_devdependencies_tsx",
+      "package_devdependencies_typescript"
+    ],
+    "13": [
+      "package_scripts",
+      "package_scripts_build",
+      "package_scripts_lint",
+      "package_scripts_postinstall",
+      "package_scripts_test",
+      "package_scripts_test_e2e",
+      "package_scripts_test_eval"
+    ],
+    "14": [
+      "githooks_pre_commit",
+      "githooks_pre_commit__entry",
+      "githooks_pre_commit_find_bun",
+      "githooks_pre_commit_path"
+    ],
+    "15": [
+      "index_appendfileentry",
+      "index_getmemoryinventory",
+      "index_parsescratchpad",
+      "index_readfilesafe"
+    ],
+    "16": [
+      "assets_social_card",
+      "changelog",
+      "readme"
+    ],
+    "17": [
+      "package_overrides",
+      "package_overrides_glob",
+      "package_overrides_rimraf"
+    ],
+    "18": [
+      "package_peerdependencies",
+      "package_peerdependencies_earendil_works_pi_ai",
+      "package_peerdependencies_earendil_works_pi_coding_agent"
+    ],
+    "19": [
+      "package_repository",
+      "package_repository_type",
+      "package_repository_url"
+    ],
+    "20": [
+      "recovery_json",
+      "tool_memory_forget",
+      "tool_memory_restore"
+    ],
+    "21": [
+      "githooks_commit_msg",
+      "githooks_commit_msg__entry"
+    ],
+    "22": [
+      "githooks_prepare_commit_msg",
+      "githooks_prepare_commit_msg__entry"
+    ],
+    "23": [
+      "package_bugs",
+      "package_bugs_url"
+    ],
+    "24": [
+      "package_dependencies",
+      "package_dependencies_tenchi4u_pi_obsidian_memory"
+    ],
+    "25": [
+      "package_engines",
+      "package_engines_node"
+    ],
+    "26": [
+      "package_pi",
+      "package_pi_extensions"
+    ],
+    "27": [
+      "package_publishconfig",
+      "package_publishconfig_access"
+    ],
+    "28": [
+      "claude"
+    ],
+    "29": [
+      "github_workflows_ci"
+    ],
+    "30": [
+      "github_workflows_e2e"
+    ],
+    "31": [
+      "github_workflows_publish_npm"
+    ],
+    "32": [
+      "github_workflows_windows_qmd_smoke"
+    ],
+    "33": [
+      "session_manager"
+    ],
+    "34": [
+      "tool_memory_read"
+    ]
+  },
+  "cohesion": {
+    "0": 0.07051282051282051,
+    "1": 0.14864864864864866,
+    "2": 0.0784313725490196,
+    "3": 0.08275862068965517,
+    "4": 0.07977207977207977,
+    "5": 0.1,
+    "6": 0.14035087719298245,
+    "7": 0.1111111111111111,
+    "8": 0.24242424242424243,
+    "9": 0.18181818181818182,
+    "10": 0.2857142857142857,
+    "11": 0.2857142857142857,
+    "12": 0.2857142857142857,
+    "13": 0.2857142857142857,
+    "14": 0.6666666666666666,
+    "15": 0.5,
+    "16": 0.6666666666666666,
+    "17": 0.6666666666666666,
+    "18": 0.6666666666666666,
+    "19": 0.6666666666666666,
+    "20": 1.0,
+    "21": 1.0,
+    "22": 1.0,
+    "23": 1.0,
+    "24": 1.0,
+    "25": 1.0,
+    "26": 1.0,
+    "27": 1.0,
+    "28": 1.0,
+    "29": 1.0,
+    "30": 1.0,
+    "31": 1.0,
+    "32": 1.0,
+    "33": 1.0,
+    "34": 1.0
+  },
+  "gods": [
+    {
+      "id": "index_execute",
+      "label": "execute()",
+      "degree": 36
+    },
+    {
+      "id": "test_e2e_main",
+      "label": "main()",
+      "degree": 20
+    },
+    {
+      "id": "test_e2e_assert",
+      "label": "assert()",
+      "degree": 14
+    },
+    {
+      "id": "index_buildmemorycontext",
+      "label": "buildMemoryContext()",
+      "degree": 12
+    },
+    {
+      "id": "test_e2e_runtool",
+      "label": "runTool()",
+      "degree": 12
+    },
+    {
+      "id": "tsconfig_compileroptions",
+      "label": "compilerOptions",
+      "degree": 9
+    },
+    {
+      "id": "index_buildpreview",
+      "label": "buildPreview()",
+      "degree": 8
+    },
+    {
+      "id": "index_runqmdsearch",
+      "label": "runQmdSearch()",
+      "degree": 8
+    },
+    {
+      "id": "index_readfilesafe",
+      "label": "readFileSafe()",
+      "degree": 7
+    },
+    {
+      "id": "index_ensureqmdembed",
+      "label": "ensureQmdEmbed()",
+      "degree": 7
+    }
+  ],
+  "surprises": [
+    {
+      "source": "setupTmpDir()",
+      "target": "_setBaseDir()",
+      "source_files": [
+        "test/unit.test.ts",
+        "index.ts"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "why": "connects across different repos/directories; peripheral node `setupTmpDir()` unexpectedly reaches hub `_setBaseDir()`"
+    },
+    {
+      "source": "main()",
+      "target": "_clearUpdateTimer()",
+      "source_files": [
+        "test/e2e.ts",
+        "index.ts"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "why": "connects across different repos/directories; bridges separate communities"
+    },
+    {
+      "source": "cleanupTmpDir()",
+      "target": "_resetBaseDir()",
+      "source_files": [
+        "test/unit.test.ts",
+        "index.ts"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "why": "connects across different repos/directories"
+    },
+    {
+      "source": "mockExecFile()",
+      "target": "_setExecFileForTest()",
+      "source_files": [
+        "test/qmd-cache.ts",
+        "index.ts"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "why": "connects across different repos/directories"
+    },
+    {
+      "source": "cleanupTmpDir()",
+      "target": "_setQmdAvailable()",
+      "source_files": [
+        "test/unit.test.ts",
+        "index.ts"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "why": "connects across different repos/directories"
+    }
+  ],
+  "tokens": {
+    "input": 126156,
+    "output": 12174
+  }
+}

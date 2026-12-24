@@ -1,0 +1,1 @@
+{"nodes": [{"id": "github_workflows_e2e", "label": "E2E workflow", "file_type": "code", "source_file": ".github/workflows/e2e.yml", "source_location": null, "source_url": null, "captured_at": null, "author": null, "contributor": null, "rationale": "Manual workflow_dispatch to avoid API-backed e2e on every PR"}], "edges": [], "hyperedges": []}

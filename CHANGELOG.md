@@ -33,7 +33,7 @@ follows [Semantic Versioning](https://semver.org/).
 - Storage precedence is `PI_MEMORY_DIR`, then `OBSIDIAN_PATH/pi`, then the legacy `~/.pi/agent/memory` fallback.
 - qmd indexes remain local to each computer; only Markdown memory assets are synchronized through the vault.
 
-## [0.4.2] — 2026-08-10
+## Upstream pi-memory [0.4.2] — 2026-08-10
 
 ### Added
 
@@ -63,7 +63,7 @@ follows [Semantic Versioning](https://semver.org/).
 - npm releases now run on the package's supported Node.js 22.19 runtime and
   publish provenance attestations after lint, build, and unit-test gates pass.
 
-## [0.4.1] — 2026-08-08
+## Upstream pi-memory [0.4.1] — 2026-08-08
 
 ### Changed
 
@@ -76,7 +76,7 @@ follows [Semantic Versioning](https://semver.org/).
   22.19.0 to match the current Pi runtime. Refreshed the development pins and
   npm/Bun dependency locks against the current 0.84.1 release.
 
-## [0.4.0] — 2026-07-19
+## Upstream pi-memory [0.4.0] — 2026-07-19
 
 ### Changed
 
@@ -100,11 +100,11 @@ follows [Semantic Versioning](https://semver.org/).
   new `memory_restore` tool restores that record without overwriting later
   memory writes.
 
-## [0.3.14] — 2026-06-10
+## Upstream pi-memory [0.3.14] — 2026-06-10
 
 - Packaging-only version bump; no runtime changes from 0.3.13.
 
-## [0.3.13] — 2026-06-10
+## Upstream pi-memory [0.3.13] — 2026-06-10
 
 ### Changed
 
@@ -141,7 +141,7 @@ follows [Semantic Versioning](https://semver.org/).
 
 - `test/unit.ts`, the stale 18-test predecessor of `test/unit.test.ts`.
 
-## [0.3.12] — 2026-05-22
+## Upstream pi-memory [0.3.12] — 2026-05-22
 
 - Windows: bypass broken qmd `.cmd`/`.ps1` shims (cmd-shim writes a literal
   `/bin/sh` interpreter) by invoking qmd's JS entry with `node` directly.
@@ -149,7 +149,7 @@ follows [Semantic Versioning](https://semver.org/).
   (`@tobilu/qmd`) on Windows; enforce LF line endings via `.gitattributes`.
 - Bump dependencies.
 
-## [0.3.10] — 2026-05-21
+## Upstream pi-memory [0.3.10] — 2026-05-21
 
 - **KV cache-stable memory snapshot** (default `PI_MEMORY_SNAPSHOT=stable`): the
   injected memory block is byte-stable across turns, so local prefix caches
@@ -168,31 +168,31 @@ follows [Semantic Versioning](https://semver.org/).
 - Skip exit-summary generation on `/reload` (and other lifecycle transitions) to
   keep those transitions fast. Opt back in with `PI_MEMORY_SUMMARIZE_TRANSITIONS=1`.
 
-## [0.3.8] — 2026-04-14
+## Upstream pi-memory [0.3.8] — 2026-04-14
 
 - Auto exit summaries on session shutdown (`ctrl+d`, `/quit`, session-end),
   written to the daily log; hardened against missing models/API keys.
 - Validate the daily-log date in `memory_read` to prevent path traversal.
 
-## [0.3.6] — 2026-03-22
+## Upstream pi-memory [0.3.6] — 2026-03-22
 
 - Added `PI_MEMORY_DIR` to redirect memory storage from the default
   `~/.pi/agent/memory`.
 
-## [0.3.5] — 2026-03-22
+## Upstream pi-memory [0.3.5] — 2026-03-22
 
 - Exit summaries on shutdown (initial implementation; `/quit` and session-end
   reasons).
 
-## [0.3.3] — 2026-02-16
+## Upstream pi-memory [0.3.3] — 2026-02-16
 
 - Improve qmd search output parsing and tests.
 
-## [0.3.2] — 2026-02-15
+## Upstream pi-memory [0.3.2] — 2026-02-15
 
 - Switch tooling to Biome; rely on `publishConfig` in the publish workflow.
 
-## [0.3.0] — 2026-02-15
+## Upstream pi-memory [0.3.0] — 2026-02-15
 
 - Override `glob`/`rimraf` transitive dependencies.
 

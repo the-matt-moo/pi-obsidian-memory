@@ -28,7 +28,7 @@ import { randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { type Message, StringEnum, Type } from "@earendil-works/pi-ai";
+import { type Message, StringEnum } from "@earendil-works/pi-ai";
 import { complete } from "@earendil-works/pi-ai/compat";
 import {
 	convertToLlm,
@@ -37,6 +37,7 @@ import {
 	type SessionEntry,
 	serializeConversation,
 } from "@earendil-works/pi-coding-agent";
+import { Type } from "typebox";
 
 // ---------------------------------------------------------------------------
 // Paths (mutable for testing via _setBaseDir / _resetBaseDir)
@@ -1621,7 +1622,8 @@ export default function (pi: ExtensionAPI) {
 
 		if (mode === "per-turn") {
 			const skipSearch = process.env.PI_MEMORY_NO_SEARCH === "1";
-			const searchResults = skipSearch ? "" : await searchRelevantMemories(event.prompt ?? "");
+			const prompt = event.messageType === "user" ? event.prompt : "";
+			const searchResults = skipSearch ? "" : await searchRelevantMemories(prompt);
 			memoryContext = buildMemoryContext(searchResults);
 		} else {
 			const today = todayStr();
@@ -2146,7 +2148,7 @@ export default function (pi: ExtensionAPI) {
 		}),
 		async execute(_toolCallId, params, _signal, _onUpdate, _ctx) {
 			ensureDirs();
-			const target: MemoryTarget = params.target ?? "long_term";
+			const target: MemoryTarget = (params.target as MemoryTarget | undefined) ?? "long_term";
 			if (!params.match.trim()) {
 				return {
 					content: [{ type: "text", text: "Error: 'match' must not be empty." }],
@@ -2350,7 +2352,7 @@ export default function (pi: ExtensionAPI) {
 				};
 			}
 
-			const mode = params.mode ?? "keyword";
+			const mode = ((params.mode as string | undefined) ?? "keyword") as "keyword" | "semantic" | "deep";
 			const limit = clampSearchLimit(params.limit);
 
 			try {
